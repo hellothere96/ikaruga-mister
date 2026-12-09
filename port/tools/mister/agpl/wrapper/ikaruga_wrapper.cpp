@@ -188,7 +188,7 @@ void maps_move()
 constexpr const char *kOptions = "/media/fat/games/ikaruga/options.txt";
 constexpr int kOptFirst = 40, kOptLast = 52, kOptReset = 47, kOptTest = 51, kOptMenu = 52;   // (41 to 43 are not used)
 // Resolution's two entries name the picture as the game draws it: with Rotate it is turned, 640x240's becoming 360x480
-// and 640x480's 480x640 (mister_pinedra.c). 360x480 is 480 lines that every screen takes: Pinedra's driver (0.5.76)
+// and 640x480's 480x640 (mister_pinedra.c). 360x480 is the picture every screen takes: Pinedra's driver (0.5.77)
 // draws it in the middle of a 640x480 frame, which an analog screen shows in its shape (480p at 31 kHz, 480i at 15
 // kHz). 480x640 is for HDMI alone: no analog mode has its 640 lines. The names follow Rotate as it changes in the OSD
 // (items_set); bit 40 and options.txt's lines= are the same whatever they say.

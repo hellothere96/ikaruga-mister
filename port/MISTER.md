@@ -83,10 +83,10 @@ game again). HDMI integer scale is in force as the OSD closes. All of them are k
 The game is made for a monitor on its side, as the cabinet's is. On a screen that lies flat, Rotate turns the picture
 upright; if it comes out upside down, turn Flip on as well. It turns the analog output as well as HDMI, so leave it
 Off for a CRT that is itself on its side. With Rotate the OSD names the two Resolutions as they are turned. 360x480
-is 480 lines that every screen shows upright and in its shape: Pinedra's driver (0.5.76 or later, which the start
-animation names) puts it in the middle of a 640x480 picture with black at the sides, 480p at 31 kHz and 480i at 15
-kHz (240p with Pinedra Collection's 15 kHz lines set to Progressive). 480x640 is the sharper picture, but only HDMI
-can show its 640 lines.
+is the picture every screen shows upright and in its shape: Pinedra's driver (0.5.77 or later, from Pinedra release
+20261207d) puts it in the middle of a 640x480 picture with black at the sides, 480p at 31 kHz and 480i at 15 kHz
+(240p with Pinedra Collection's 15 kHz lines set to Progressive); an older driver stretches it on an analog screen.
+480x640 is the sharper picture, but only HDMI can show its 640 lines.
 
 Flip on its own turns the picture upside down and keeps its size: for a monitor on its side the other way round
 (or any screen mounted upside down). It works at 15 kHz too, and costs nothing.

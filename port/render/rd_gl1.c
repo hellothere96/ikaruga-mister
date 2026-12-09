@@ -200,7 +200,7 @@ enum { TL_SOLID = RD_TRANS + 1, TL_REST };   /* the batches' lists of the two pa
 static uint32_t frame_no;
 static RD_FRAME* fr;                /* the frame drawn, its palette (rd_gl1_pal) and its fog */
 static const RD_FOG* frame_fog = &rd_fog;
-static int out_w = RD_WIDTH, out_h = RD_HEIGHT;
+static int out_w = RD_WIDTH, out_h = RD_HEIGHT, out_x, out_y;   /* (out_x, out_y: rd_gl1_place, at the end) */
 uint32_t rd_gl1_cull_bits;          /* (rd_gl1_options; read by the game's strip writers, match/src/nj_cnk_strip.c) */
 /* a corner sent in window coordinates (GL_PND_window_vertices: the driver's, in the picture's own pixels) is scaled to
    a picture that is not the game's 640 by 480 (the MiSTer's IKA_RES): the projection does it for the others */
@@ -209,7 +209,7 @@ static float win_sx = 1.0f, win_sy = 1.0f;
    for pixel, a pixel's centre on a texel's, so a picture of half the rows would take every other row of texels and
    none of the rows between (a letter's strokes one row thick gone). Half a row on, a pixel's centre is on the edge
    between two rows, and filtered (tex_params) it takes the half of each */
-static float win_ox, win_oy;
+static float win_ox, win_oy, win_bx, win_by;   /* (win_bx, win_by: the move alone, the projection's) */
 /* the picture turned a quarter (rd_gl1_turn: 1 to the left, the game's right side up; 3 to the right), into a frame as
    wide as the game's picture is high (480 by 640 for the game's 640 by 480): for a screen that lies as a television's,
    where the game is drawn for a monitor on its side. 2: turned half way round (upside down, "Flip"), in a frame of its
@@ -275,8 +275,8 @@ static void win_shift(void) {
         }
         lod_small = lod_word != 99.0f ? lod_word : l;
     }
-    win_ox = !sharp_small && win_sx < 1.0f ? 0.5f : 0.0f;
-    win_oy = !sharp_small && win_sy < 1.0f ? 0.5f : 0.0f;
+    win_bx = !sharp_small && win_sx < 1.0f ? 0.5f : 0.0f, win_ox = win_bx + (turn == 2 ? -out_x : out_x) / win_sx;
+    win_by = !sharp_small && win_sy < 1.0f ? 0.5f : 0.0f, win_oy = win_by + (turn == 2 ? -out_y : out_y) / win_sy;
 }
 
 void rd_gl1_options(const char* words) {
@@ -3293,23 +3293,23 @@ static void proj_xy(float* m) {
     if (turn == 0) {
         m[0] = kx;
         m[5] = -ky * up;
-        m[12] = -1.0f + kx * win_ox;
-        m[13] = (1.0f - ky * win_oy) * up;
+        m[12] = -1.0f + kx * win_bx;
+        m[13] = (1.0f - ky * win_by) * up;
     } else if (turn == 2) {                 /* frame x = its width less x, frame y (down) = its height less y */
         m[0] = -kx;
         m[5] = ky * up;
-        m[12] = 1.0f - kx * win_ox;
-        m[13] = (-1.0f + ky * win_oy) * up;
+        m[12] = 1.0f - kx * win_bx;
+        m[13] = (-1.0f + ky * win_by) * up;
     } else if (turn == 1) {                 /* frame x = y, frame y (down) = its height less x */
         m[4] = ky;
         m[1] = kx * up;
-        m[12] = -1.0f + ky * win_oy;
-        m[13] = (-1.0f + kx * win_ox) * up;
+        m[12] = -1.0f + ky * win_by;
+        m[13] = (-1.0f + kx * win_bx) * up;
     } else {                                /* frame x = its width less y, frame y (down) = x */
         m[4] = -ky;
         m[1] = -kx * up;
-        m[12] = 1.0f - ky * win_oy;
-        m[13] = (1.0f - kx * win_ox) * up;
+        m[12] = 1.0f - ky * win_by;
+        m[13] = (1.0f - kx * win_bx) * up;
     }
 }
 
@@ -5020,4 +5020,15 @@ void rd_gl1_quit(void) {
     offscreen_free();
     fbo_had = 0;            /* a new context's calls may be others */
     glUseProgram = NULL;
+}
+
+/* A CRT's visible area (the MiSTer's, mister_pinedra.c's area_place): the picture (rd_gl1_size's) at x, y in a frame
+   larger than it, centred (as far from the bottom as from the top, whichever origin the window vertices take). The
+   corners sent in window coordinates are moved here (win_shift: win_ox and win_oy, in the game's pixels; not the
+   projection's, win_bx and win_by); the viewport, the scissor to the picture, the black around it and the reads are
+   the caller's (its GL's calls). Not for a picture turned a quarter. At the file's end, and the functions drawing
+   each frame not touched: the profile-guided build's counts are kept by their lines and their control flow */
+void rd_gl1_place(int x, int y) {
+    out_x = x > 0 ? x : 0, out_y = y > 0 ? y : 0;
+    win_shift();
 }

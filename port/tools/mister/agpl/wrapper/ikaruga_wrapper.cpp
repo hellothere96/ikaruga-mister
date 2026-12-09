@@ -514,6 +514,16 @@ pid_t game_start()
 	if (g_joy) g_joy->unpack_kb_total = 0;
 	g_unpack_step = -1;
 	int log = open(kRunLog, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+	// the CRT visible area of the core's Video page (bits 24:20: 100% less their value, 1 to 20), as Pinedra's driver
+	// reads it: the driver reduces a 640x480 window, the game its picture of fewer lines (mister_pinedra.c, area_place).
+	// Read at each start, as the driver's is
+	int osd_area = 0;
+	if (g_gl)
+	{
+		uint32_t v = user_io_status_get("[24:20]");
+		osd_area = v >= 1 && v <= 20 ? 100 - (int)v : 0;
+		logf("the OSD's CRT visible area %d%%", osd_area ? osd_area : 100);
+	}
 	pid_t pid = fork();
 	if (pid == 0)
 	{
@@ -539,6 +549,12 @@ pid_t game_start()
 		setenv("IKA_MISTER", "1", 1);
 		if (g_gl) setenv("IKA_VIDEO", "pinedra", 1);
 		if (g_gl) setenv("PND_MIPMAPS", g_opt.mipmaps ? "1" : "0", 1);   // (env.txt beside the game can say otherwise)
+		if (osd_area)
+		{
+			char a[8];
+			snprintf(a, sizeof(a), "%d", osd_area);
+			setenv("IKA_OSD_AREA", a, 1);
+		}
 		if (g_version) setenv("IKA_ARC_VERSION", g_version, 1);
 		// a test binary can stand in for the game until the next boot
 		char alt[256] = {};

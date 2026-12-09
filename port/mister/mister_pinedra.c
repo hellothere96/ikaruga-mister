@@ -29,7 +29,7 @@ static int (*pnd_resize)(int width, int height);    /* NULL: a library without i
 static void (*pnd_close)(void);
 static void* (*pnd_get_proc)(const char* name);
 static int opened, vsynced;
-static int surf_w, surf_h;
+static int surf_w, surf_h;   static void area_place(void); static void* area_proc(const char* name, void* p);  /* (the end) */
 
 /* the chain's box drawn longer in a picture of fewer lines (host/ta.c's ika_hud_wide; IKA_HUD_WIDE=0: as the game has it) */
 extern int ika_hud_wide;
@@ -43,7 +43,7 @@ static void hud_wide_set(int lines) {
 
 static void* gl_proc(const char* name) {
     void* p = pnd_get_proc(name);
-    return p != NULL ? p : dlsym(lib, name);
+    return area_proc(name, p != NULL ? p : dlsym(lib, name));
 }
 
 static void close_gl(void) {
@@ -172,7 +172,7 @@ static int gl_open(void) {
         }
     }
     rd_gl1_turn(turned);
-    rd_gl1_size(surf_w, surf_h);
+    rd_gl1_size(surf_w, surf_h), area_place();
     hud_wide_set(turned & 1 ? RD_HEIGHT : surf_h);      /* (turned, the game keeps three quarters of its lines at the least: the box as it is) */
     {   /* IKA_VIEW=w,h (a measurement): the picture drawn into that much of the screen's corner, so the core fills
            fewer pixels for the same triangles (is a late frame the core's fill, or its triangles?) */
@@ -427,4 +427,84 @@ void mister_gl_exit(void) {
     pthread_mutex_unlock(&rmx);
     pthread_join(rthread, NULL);
     threaded = 0;
+}
+
+/* ---- A CRT's visible area (Pinedra's Video page in the OSD, "CRT visible area", 80 to 99%: the wrapper's IKA_OSD_AREA;
+   or PND_SAFE, 50 to 99, which wins as it does in the driver) ----
+   Pinedra's driver reduces a 640 by 480 window only, into the middle of its frame. The picture of fewer lines (640 by
+   240, or narrower) is reduced here the same way: drawn that much smaller in the middle of the core's frame, black
+   around it. Not the picture turned a quarter (a frame on end). Read once, as the game starts: a change in the OSD is
+   for the next start, as the driver's is. rd_gl1 draws its picture as if it were the frame's corner; the corners it
+   sends in window coordinates it moves itself (rd_gl1_place), the rest is done here, in the GL's calls it is given
+   (area_proc): the viewport moved, the scissor kept to the picture, the frame cleared black whole in the first frames
+   (the driver's framebuffers keep it: nothing is drawn outside the scissor), the reads moved. So the drawing of each
+   frame is the same code, and the profile-guided build's counts stay its. (At the file's end: lines added above would
+   move the functions the counts are kept for) */
+#define AREA_SCISSOR_TEST 0x0C11u
+#define AREA_COLOR_BUFFER_BIT 0x4000u
+static int area_x, area_y, area_w, area_h, area_blank;
+static void (*area_gl_viewport)(int, int, int, int);
+static void (*area_gl_scissor)(int, int, int, int);
+static void (*area_gl_enable)(unsigned);
+static void (*area_gl_disable)(unsigned);
+static void (*area_gl_clear)(unsigned);
+static void (*area_gl_clear_color)(float, float, float, float);
+static void (*area_gl_read)(int, int, int, int, unsigned, unsigned, void*);
+
+static void* area_lookup(const char* name) {
+    void* p = pnd_get_proc(name);
+    return p != NULL ? p : dlsym(lib, name);
+}
+
+static void area_place(void) {
+    const char* e = getenv("PND_SAFE");
+    int p, w, h;
+    if (e == NULL) e = getenv("IKA_OSD_AREA");
+    p = e != NULL ? atoi(e) : 0;
+    if (p < 50 || p > 99 || (turned & 1) || (surf_w == RD_WIDTH && surf_h == RD_HEIGHT)) return;
+    *(void**)&area_gl_viewport = area_lookup("glViewport");
+    *(void**)&area_gl_scissor = area_lookup("glScissor");
+    *(void**)&area_gl_enable = area_lookup("glEnable");
+    *(void**)&area_gl_disable = area_lookup("glDisable");
+    *(void**)&area_gl_clear = area_lookup("glClear");
+    *(void**)&area_gl_clear_color = area_lookup("glClearColor");
+    *(void**)&area_gl_read = area_lookup("glReadPixels");
+    if (area_gl_viewport == NULL || area_gl_scissor == NULL || area_gl_enable == NULL || area_gl_disable == NULL ||
+        area_gl_clear == NULL || area_gl_clear_color == NULL || area_gl_read == NULL) {
+        fprintf(stderr, "gl: the CRT's visible area %d%%: not drawn (a GL call missing)\n", p);
+        return;
+    }
+    /* even sizes, as the driver's (pnd_area_len): the frame's are even, so the margins above and below are equal */
+    w = ((surf_w * p + 50) / 100) & ~1, h = ((surf_h * p + 50) / 100) & ~1;
+    area_x = (surf_w - w) / 2, area_y = (surf_h - h) / 2, area_w = w, area_h = h;
+    area_blank = 8;                         /* (more frames than the driver's ring of framebuffers) */
+    rd_gl1_size(w, h);
+    rd_gl1_place(area_x, area_y);
+    fprintf(stderr, "gl: the CRT's visible area %d%%: the picture %dx%d in the middle of the core's %dx%d\n", p, w, h,
+            surf_w, surf_h);
+}
+
+/* glViewport: rd_gl1's, at the frame's start (rd_gl1_draw_frame) or a picture's of the front end (rd_gl1_show) */
+static void area_viewport(int x, int y, int w, int h) {
+    if (area_blank > 0) {
+        area_blank--;
+        area_gl_disable(AREA_SCISSOR_TEST);
+        area_gl_clear_color(0.0f, 0.0f, 0.0f, 1.0f);
+        area_gl_clear(AREA_COLOR_BUFFER_BIT);
+    }
+    area_gl_viewport(x + area_x, y + area_y, w, h);
+    area_gl_scissor(area_x, area_y, area_w, area_h);
+    area_gl_enable(AREA_SCISSOR_TEST);
+}
+
+static void area_read(int x, int y, int w, int h, unsigned format, unsigned type, void* to) {
+    area_gl_read(x + area_x, y + area_y, w, h, format, type, to);
+}
+
+/* the GL's call rd_gl1 is given for name (p, the library's): with a visible area, the viewport and the reads are ours */
+static void* area_proc(const char* name, void* p) {
+    if (area_w == 0 || p == NULL) return p;
+    if (!strcmp(name, "glViewport")) return (void*)area_viewport;
+    if (!strcmp(name, "glReadPixels")) return (void*)area_read;
+    return p;
 }

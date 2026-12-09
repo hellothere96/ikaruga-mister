@@ -61,7 +61,10 @@ are kept in `config/inputs` as `Ikaruga Controls_input_*.map`.
 
 F12 (or the pad's OSD button) opens it. Pinedra's own options come first, as for its games: the analog output
 (31 kHz or 15 kHz), interlaced or progressive at 15 kHz, 60 or 50 Hz (the game is made for 60), and which output
-the frame rate follows. Below them are the game's:
+the frame rate follows; for a CRT, the picture's position, the flicker filter (for interlaced output: at 640x240
+it has nothing to do) and the CRT visible area, which draws the picture smaller in the middle of the screen with a
+black border, at either Resolution (Pinedra's driver does it at 640x480, the game at 640x240), from the game's next
+start (Reset game). Below them are the game's:
 
 | Option             |                                                                                         |
 |--------------------|-----------------------------------------------------------------------------------------|

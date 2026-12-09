@@ -19,6 +19,7 @@ void rd_gl1_end_frame(void);
 /* f with this palette and fog: a frame the game has handed on, drawn on another thread while it fills the next */
 void rd_gl1_draw_frame(RD_FRAME* f, const uint32_t* palette, const RD_FOG* fog);
 void rd_gl1_size(int width, int height);
+void rd_gl1_place(int x, int y);     /* that picture centred at x, y in a larger frame: its window corners moved (the caller moves the viewport) */
 void rd_gl1_turn(int quarter);       /* the picture turned a quarter into a frame on end: 1 to the left, 3 to the right; 2 half way round (its own frame); 0 not */
 /* the 3D textures' level in a smaller picture: 0 the sharp one, 1 the one below (softer, lighter on the GPU) */
 void rd_gl1_look(int soft);

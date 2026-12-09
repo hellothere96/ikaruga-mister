@@ -125,6 +125,17 @@ below, the OSD's Reset game, another core loaded): a score is on the card once t
 is written while a stage plays. In `games/ikaruga/env.txt`, `IKA_SAVE_MODE=exit` writes them only as the game ends,
 `osd` when the OSD is opened (as MiSTer's arcade cores do), `auto` every couple of seconds, and `off` never.
 
+## The music on its own
+
+`bin/ikaruga-music` plays the game's music without the game: the disc's own sound driver on the emulated sound chip,
+as the game plays it, written out as 16-bit stereo samples at 44100 Hz. Pinedra Collection's Music Player lists and
+plays Ikaruga's music with it. It needs the game's data, which the game's first start unpacks. By hand, from
+`games/ikaruga`:
+
+    bin/ikaruga-music data/romfs -l                   the pieces: number, length and fade (ms), name
+    bin/ikaruga-music data/romfs 4 > chapter2.raw     chapter 2's music: to its loop's end, the loop once more,
+                                                      then 8 seconds fading out
+
 ## Quitting
 
 Hold Start and Coin for two seconds: the game ends and the MiSTer's menu comes back. Or choose Core in the OSD's

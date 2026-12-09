@@ -3,7 +3,8 @@
 # The MiSTer package: OUTDIR/ikaruga-mister-VERSION.tar.gz (files below /media/fat, with games/ikaruga/MANIFEST) and
 # ikaruga_setup.sh beside it, which installs it. PND_EXE: the game (build_mister_own/ikaruga-pinedra.own: the build
 # with the port's own library, IKA_OWN=1, stripped);
-# WRAPPER: MiSTer_IKARUGA (build-hps.sh's, in build-mister-hps). Modelled on CvS2's package.sh.
+# WRAPPER: MiSTer_IKARUGA (build-hps.sh's, in build-mister-hps); MUSIC_EXE: ikaruga-music (make music TARGET=mister,
+# stripped). Modelled on CvS2's package.sh.
 set -e
 v=${1:?usage: package.sh VERSION OUTDIR} out=${2:?usage: package.sh VERSION OUTDIR}
 port=$(cd "$(dirname "$0")/../.." && pwd)
@@ -13,6 +14,8 @@ s=$out/$name
 rm -rf "$s" && mkdir -p "$s/games/ikaruga/bin" "$s/games/ikaruga/licenses/MiSTer_IKARUGA/source" "$s/_Other" "$s/Scripts"
 cp "$wrapper" "$s/MiSTer_IKARUGA"
 cp "$exe" "$s/games/ikaruga/bin/ikaruga-pinedra"
+# the music's player (Pinedra Collection's Music Player plays the game's music with it), make music TARGET=mister
+cp "${MUSIC_EXE:-$port/build_mister/ikaruga-music}" "$s/games/ikaruga/bin/ikaruga-music"
 # the disc's test program (the GAME TEST MENU), built with IKA_PROG=test
 cp "${TEST_EXE:-$port/build_mister_own_test/ikaruga-test}" "$s/games/ikaruga/bin/ikaruga-test"
 cp "$port/mister/ikaruga-pinedra.sh" "$s/games/ikaruga/ikaruga-pinedra"

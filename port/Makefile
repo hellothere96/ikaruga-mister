@@ -215,6 +215,15 @@ $(B)/ikaruga: $(B)/gen/host_gen.o $(B)/gen/host_defs.ld $(HOSTS) $(SNDS) $(RENDS
 run: $(B)/ikaruga
 	IKA_FRAMES=$${IKA_FRAMES:-60} $(QEMU) $(B)/ikaruga
 
+# ikaruga-music (music/ikaruga_music.c): the game's music for a music player, made by the sound's files alone (snd/), so
+# it needs neither the SDK nor the game's program: make -C port music TARGET=mister (build_mister/ikaruga-music)
+$(B)/music/%.o: music/%.c snd/*.h $(PGSTAMP)
+	@mkdir -p $(@D)
+	$(CC) -c -O2 -std=gnu11 -Wall $(PGF) $(ARCHF) $(SNDF) -I$(HERE)/snd $< -o $@
+$(B)/ikaruga-music: $(B)/music/ikaruga_music.o $(SNDS)
+	$(CC) $(PGF) -o $@ $^ -lm
+music: $(B)/ikaruga-music
+
 pc:
 	$(MAKE) TARGET=pc all
 mister:
@@ -232,7 +241,7 @@ fpucheck: | $(HERE)/sdkcase
 	    tools/fpu_check.c host/lib.c -o $(HERE)/build_pc/fpu_check -lm
 	$(HERE)/build_pc/fpu_check
 
-.PHONY: all run pc pcrun mister fpucheck
+.PHONY: all run pc pcrun mister music fpucheck
 
 # the names of addresses from a crash's "the calls:" line: make -C port names ADDRS="080ad984 0809c1a2 ..."
 names:

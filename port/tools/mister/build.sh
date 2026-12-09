@@ -1,6 +1,7 @@
 #!/bin/sh
 # usage: tools/mister/build.sh VERSION OUTDIR   (Linux, or Git Bash with Docker Desktop)
-# The MiSTer release, as CI makes it: the native Ikaruga's ARM build (make -C port mister) in Dockerfile's toolchain,
+# The MiSTer release, as CI makes it: the native Ikaruga's ARM build (make -C port mister) and its music player
+# (make -C port music TARGET=mister) in Dockerfile's toolchain,
 # MiSTer_IKARUGA with build-hps.sh, then package.sh into OUTDIR. IKA_KUNOICHI: the SDK's kunoichi202 folder (its
 # include.kn and lib), mounted for the build (the Makefile's K). The game's data is not in the build: it is read on
 # the MiSTer (ikaruga-pinedra.sh).
@@ -20,7 +21,8 @@ docker build -q -t ikaruga-mister-gcc "$(host "$port/tools/mister")" > /dev/null
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(host "$root"):/ika" -v "$(host "$kun"):/sdk/kunoichi202:ro" -w /ika/port \
     ikaruga-mister-gcc sh -c \
     "git config --global --add safe.directory '*' && make mister K=/sdk/kunoichi202 > /dev/null &&
-     arm-linux-gnueabihf-strip -o build_mister/ikaruga-pinedra build_mister/ikaruga"
+     arm-linux-gnueabihf-strip -o build_mister/ikaruga-pinedra build_mister/ikaruga &&
+     make music TARGET=mister > /dev/null && arm-linux-gnueabihf-strip build_mister/ikaruga-music"
 MISTER_BUILD="$port/build-mister-hps" sh "$port/tools/mister/build-hps.sh"
 PND_EXE="$port/build_mister/ikaruga-pinedra" WRAPPER="$port/build-mister-hps/MiSTer_IKARUGA" \
     sh "$port/tools/mister/package.sh" "$v" "$out"

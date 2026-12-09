@@ -35,7 +35,7 @@ Running `ikaruga_setup` again updates it; `ikaruga_setup.sh --uninstall` removes
 - **Buttons**: set them once in the OSD (System, Define joystick buttons): Shot, Polarity, Release, Coin, Start, and
   Test and Service if you have them. A pad that is not set up plays with Y, X, L, Select and Start.
 - **The OSD** (F12 or the pad's OSD button) has the game's options under Pinedra's own: Resolution (640x240 or
-  640x480), 3D textures, Chain box, Mipmaps, Rotate (for a screen that lies flat), Flip (upside down), HDMI integer
+  640x480, with Rotate 360x480 or 480x640), 3D textures, Chain box, Mipmaps, Rotate (for a screen that lies flat), Flip (upside down), HDMI integer
   scale, Reset game, Test menu and Game menu. They are kept between sessions.
 - **The test menu** is the arcade's own GAME TEST MENU: input test, game assignments (difficulty, extends, player
   stock), book-keeping and backup data clear. The Test button or the OSD's "Test menu" opens it.

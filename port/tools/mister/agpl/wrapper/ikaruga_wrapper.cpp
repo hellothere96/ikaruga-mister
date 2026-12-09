@@ -187,18 +187,32 @@ void maps_move()
 // not needed), and is in force from the game's next start, which "Reset game" is.
 constexpr const char *kOptions = "/media/fat/games/ikaruga/options.txt";
 constexpr int kOptFirst = 40, kOptLast = 52, kOptReset = 47, kOptTest = 51, kOptMenu = 52;   // (41 to 43 are not used)
-const char g_items[] =
-	"-,Used from the next start:;"
-	"O[40],Resolution,640x240,640x480;"
-	"O[44],3D textures,Sharp,Soft;"
-	"O[45],Chain box,Large,Original;"
-	"O[46],Mipmaps,On,Off;"
-	"O[48],Rotate,Off,On;"
-	"O[49],Flip,Off,On;"
-	"O[50],HDMI integer scale,Off,On;"
-	"R[47],Reset game;"
-	"R[51],Test menu;"
-	"R[52],Game menu (at the title)";
+// Resolution's two entries name the picture as the game draws it: with Rotate it is turned, 640x240's becoming 360x480
+// and 640x480's 480x640 (mister_pinedra.c). 360x480 is 480 lines that every screen takes: Pinedra's driver (0.5.76)
+// draws it in the middle of a 640x480 frame, which an analog screen shows in its shape (480p at 31 kHz, 480i at 15
+// kHz). 480x640 is for HDMI alone: no analog mode has its 640 lines. The names follow Rotate as it changes in the OSD
+// (items_set); bit 40 and options.txt's lines= are the same whatever they say.
+static char g_items[1024];
+static int g_items_turned = -1;
+
+void items_set(int turned)
+{
+	if (turned == g_items_turned) return;
+	g_items_turned = turned;
+	snprintf(g_items, sizeof(g_items),
+		"-,Used from the next start:;"
+		"O[40],Resolution,%s;"
+		"O[44],3D textures,Sharp,Soft;"
+		"O[45],Chain box,Large,Original;"
+		"O[46],Mipmaps,On,Off;"
+		"O[48],Rotate,Off,On;"
+		"O[49],Flip,Off,On;"
+		"O[50],HDMI integer scale,Off,On;"
+		"R[47],Reset game;"
+		"R[51],Test menu;"
+		"R[52],Game menu (at the title)", turned ? "360x480,480x640 (HDMI)" : "640x240,640x480");
+	user_io_confstr_extra(g_items, kOptFirst, kOptLast);
+}
 const int kWidths[] = { 640, 512, 480, 400, 320 };
 
 int g_test_pulse;   // the pads' polls still to show the Test switch down (the OSD's "Test menu")
@@ -306,7 +320,7 @@ void options_start()
 {
 	g_ini_vscale = cfg.vscale_mode;
 	options_load();
-	user_io_confstr_extra(g_items, kOptFirst, kOptLast);
+	items_set(g_opt.rotate & 1);
 	user_io_status_set("[40]", g_opt.lines == 480);
 	user_io_status_set("[44]", g_opt.soft);
 	user_io_status_set("[45]", !g_opt.chain);
@@ -593,6 +607,7 @@ int game_wait(pid_t pid, bool *restart, bool *quit)
 		// the Pinedra core's OSD and status bits are its own, but for the game's options: looked at as the OSD closes
 		static bool osd_was;
 		bool osd_is = user_io_osd_is_visible();
+		if (g_gl && osd_is) items_set(user_io_status_get("[48]") != 0);   // (the page drawn again with them at its next turn)
 		if (g_gl && osd_was && !osd_is && options_poll())
 		{
 			*restart = true;

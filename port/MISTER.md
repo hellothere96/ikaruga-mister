@@ -65,7 +65,7 @@ the frame rate follows. Below them are the game's:
 
 | Option             |                                                                                         |
 |--------------------|-----------------------------------------------------------------------------------------|
-| Resolution         | what the game is drawn at: 640x240 (lighter on the core; a 15 kHz screen shows it without interlace) or 640x480 |
+| Resolution         | what the game is drawn at: 640x240 (lighter on the core; a 15 kHz screen shows it without interlace) or 640x480; with Rotate, as they are turned: 360x480 or 480x640 (HDMI) |
 | 3D textures        | Sharp or Soft, in a picture of fewer lines (Soft is the lighter)                         |
 | Chain box          | Large (readable in 240 lines) or Original                                                |
 | Mipmaps            | On (the heavy stages keep their speed) or Off (as the arcade draws)                      |
@@ -80,9 +80,13 @@ The first six are read when the game starts: change them, close the OSD, then ch
 game again). HDMI integer scale is in force as the OSD closes. All of them are kept in
 `games/ikaruga/options.txt`; the OSD's "Save settings" is not needed for them.
 
-The game is made for a monitor on its side, as the cabinet's is. On a screen that lies flat, Rotate turns the
-picture upright; if it comes out upside down, turn Flip on as well. It turns the analog output as well as HDMI, so
-leave it Off for a CRT that is itself on its side. With Rotate, Resolution 640x480 gives the sharper picture.
+The game is made for a monitor on its side, as the cabinet's is. On a screen that lies flat, Rotate turns the picture
+upright; if it comes out upside down, turn Flip on as well. It turns the analog output as well as HDMI, so leave it
+Off for a CRT that is itself on its side. With Rotate the OSD names the two Resolutions as they are turned. 360x480
+is 480 lines that every screen shows upright and in its shape: Pinedra's driver (0.5.76 or later, which the start
+animation names) puts it in the middle of a 640x480 picture with black at the sides, 480p at 31 kHz and 480i at 15
+kHz (240p with Pinedra Collection's 15 kHz lines set to Progressive). 480x640 is the sharper picture, but only HDMI
+can show its 640 lines.
 
 Flip on its own turns the picture upside down and keeps its size: for a monitor on its side the other way round
 (or any screen mounted upside down). It works at 15 kHz too, and costs nothing.

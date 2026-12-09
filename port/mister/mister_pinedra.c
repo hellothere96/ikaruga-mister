@@ -111,7 +111,9 @@ static int gl_open(void) {
            that lies as a television's. 480 by 640 for the game's 640 by 480; for the picture of fewer lines (640 by
            240) three quarters of it each way, 360 by 480: square pixels as the other (whatever shape the scaler
            gives the frame, the game keeps its own), and about as many for the core to fill as 640 by 240. Pinedra's
-           core takes the size and the screen's mode follows it; a 15 kHz screen has no such mode */
+           driver (0.5.76) draws a frame on end of up to 480 lines in the middle of a 4:3 one of its height, 640 by
+           480 here, which every screen shows in its shape; before it the core's frame was 360 by 480, which an analog
+           screen spread over its whole width. 480 by 640 is for HDMI alone (the OSD says so: the wrapper's items_set) */
         int w0 = surf_w, h0 = surf_h;
         if (surf_h < RD_HEIGHT) surf_w = 360, surf_h = 480;
         else surf_w = RD_HEIGHT, surf_h = RD_WIDTH;
